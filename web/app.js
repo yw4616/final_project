@@ -2,9 +2,9 @@ import { commitApprovedDraft } from "./timeline.mjs";
 
 const byId = (id) => document.getElementById(id);
 const demos = {
-  new: { text: "Kiwi did not vomit today.", seed: "new" },
-  correction: { text: "Actually, Kiwi had diarrhea twice yesterday, not once.", seed: "correction" },
-  unknown: { text: "Kiwi vomited a wipe this morning, but I don't know when he swallowed it.", seed: null },
+  new: { text: "Kiwi did not vomit today.", seed: "new", mode: "demo" },
+  correction: { text: "Actually, Kiwi had diarrhea twice yesterday, not once.", seed: "correction", mode: "auto" },
+  unknown: { text: "Kiwi vomited a wipe this morning, but I don't know when he swallowed it.", seed: null, mode: "demo" },
 };
 let workspace = "personal";
 let timeline = [];
@@ -184,7 +184,7 @@ async function preview() {
     const records = timeline;
     drawTimeline();
     const draft = await request("/api/propose", {
-      note, today: localDate(), records, mode: workspace === "personal" ? "auto" : "demo",
+      note, today: localDate(), records, mode: demos[workspace]?.mode ?? "auto",
     });
     if (version !== workspaceVersion) return;
     if (note !== byId("note").value.trim()) {
@@ -197,7 +197,12 @@ async function preview() {
     }
     proposal = draft;
     displayDraft();
-    notice(draft.engine === "built-in fallback" ? "The model was unavailable. Review the draft prepared by the built-in parser." : "");
+    const engineMessages = {
+      model: "Draft prepared with Vertex AI Gemini.",
+      "built-in fallback": "Gemini was unavailable. This draft used the built-in parser.",
+      "built-in": workspace === "correction" ? "Vertex AI is not configured. This draft used the built-in parser." : "",
+    };
+    notice(engineMessages[draft.engine] || "");
     byId("symptom").focus();
   } catch {
     if (version === workspaceVersion) notice("Could not prepare the draft. Your timeline is unchanged. Try again.", true);

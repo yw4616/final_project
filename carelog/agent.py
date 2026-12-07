@@ -1,12 +1,9 @@
-import json
 import logging
-import os
 import re
 from datetime import date, timedelta
 
-import httpx
-
-from .models import ModelFields, Observation, Proposal, ProposeRequest
+from .models import Observation, Proposal, ProposeRequest
+from .vertex import VertexError, VertexSettings, extract_fields
 
 logger = logging.getLogger(__name__)
 
@@ -110,29 +107,8 @@ context. Set swallowed_at_unknown only if the owner explicitly reports that the 
 is unknown. Do not infer when anything happened."""
 
 
-def from_model(note: str, today: date, key: str) -> tuple[str, Observation, int, int]:
-    model = os.environ.get("OPENAI_MODEL", "gpt-5-mini")
-    with httpx.Client(timeout=18.0) as client:
-        response = client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {key}"},
-            json={
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": INSTRUCTIONS},
-                    {"role": "user", "content": note},
-                ],
-                "max_completion_tokens": 1100,
-                "response_format": {
-                    "type": "json_schema",
-                    "json_schema": {"name": "pet_observation", "strict": True, "schema": ModelFields.model_json_schema()},
-                },
-            },
-        )
-        response.raise_for_status()
-    result = response.json()
-    fields = ModelFields.model_validate_json(result["choices"][0]["message"]["content"])
-    usage = result.get("usage", {})
+def from_model(note: str, today: date, settings: VertexSettings) -> tuple[str, Observation, int, int]:
+    fields, input_tokens, output_tokens = extract_fields(note, INSTRUCTIONS, settings)
     lower_note = note.casefold()
     date_quote = fields.date_quote or ""
     time_quote = fields.time_quote or ""
@@ -148,19 +124,19 @@ def from_model(note: str, today: date, key: str) -> tuple[str, Observation, int,
         swallowed_at_unknown=fields.swallowed_at_unknown and bool(UNKNOWN.search(note) and SWALLOWED.search(note)),
         source=note,
     )
-    return fields.action, observation, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+    return fields.action, observation, input_tokens, output_tokens
 
 
 def propose(request: ProposeRequest) -> Proposal:
-    key = os.environ.get("OPENAI_API_KEY") if request.mode == "auto" else None
+    settings = VertexSettings.configured() if request.mode == "auto" else None
     engine = "built-in"
     input_tokens, output_tokens = 0, 0
-    if key:
+    if settings:
         try:
-            action, observation, input_tokens, output_tokens = from_model(request.note, request.today, key)
+            action, observation, input_tokens, output_tokens = from_model(request.note, request.today, settings)
             engine = "model"
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
-            logger.warning("Model extraction unavailable (%s); using built-in parser", type(error).__name__)
+        except (VertexError, ValueError, TypeError, KeyError, AttributeError) as error:
+            logger.warning("Vertex AI Gemini extraction unavailable (%s); using built-in parser", type(error).__name__)
             action, observation = built_in(request.note, request.today)
             engine = "built-in fallback"
     else:

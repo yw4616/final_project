@@ -70,12 +70,12 @@ class CareLogEval(unittest.TestCase):
         self.assertIsNone(draft["observation"]["time"])
 
     def test_demo_does_not_call_model(self):
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "unusable"}), patch("carelog.agent.from_model") as model:
+        with patch.dict("os.environ", {"GOOGLE_CLOUD_PROJECT": "test-project"}), patch("carelog.agent.from_model") as model:
             self.assertEqual(self.propose("Kiwi vomited today.")["engine"], "built-in")
             model.assert_not_called()
 
     def test_model_errors_return_an_explicit_fallback(self):
-        with patch.dict("os.environ", {"OPENAI_API_KEY": "unusable"}), patch("carelog.agent.from_model", side_effect=ValueError):
+        with patch.dict("os.environ", {"GOOGLE_CLOUD_PROJECT": "test-project"}), patch("carelog.agent.from_model", side_effect=ValueError):
             draft = self.propose("Kiwi did not vomit today.", mode="auto")
             self.assertEqual(draft["engine"], "built-in fallback")
             self.assertTrue(draft["observation"]["absent"])
