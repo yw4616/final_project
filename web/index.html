@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f7f1">
+  <title>Kiwi Care Log</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap head-inner">
+      <a class="brand" href="/" aria-label="Kiwi Care Log home">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        Kiwi Care Log
+      </a>
+      <button class="quiet" id="return-home" type="button" hidden>Back to my log</button>
+      <span class="storage-label" id="storage-label">Saved in this browser</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Your dog’s care log</h1>
+      <p>Note what you notice. Share a clear timeline with your vet.</p>
+    </section>
+
+    <section class="demo-strip" aria-labelledby="demo-title">
+      <h2 id="demo-title">Try a sample</h2>
+      <div class="sample-buttons">
+        <button type="button" class="sample" data-demo="new">New observation</button>
+        <button type="button" class="sample" data-demo="correction">Correct a record</button>
+        <button type="button" class="sample" data-demo="unknown">Unknown timing</button>
+      </div>
+      <span id="demo-label" class="demo-label" hidden>Sample timeline</span>
+    </section>
+
+    <div class="columns">
+      <div class="stack">
+        <section class="panel" aria-labelledby="observation-title">
+          <h2 id="observation-title">Add an observation</h2>
+          <label for="note" class="label">What did you notice?</label>
+          <textarea id="note" rows="5" maxlength="1600" placeholder="Kiwi ate normally this morning and had no more vomiting."></textarea>
+          <div class="form-footer">
+            <button type="button" class="primary" id="preview">Preview record</button>
+          </div>
+          <p class="message" id="message" role="status" hidden></p>
+        </section>
+
+        <section class="panel draft-panel" id="draft" aria-labelledby="draft-heading" hidden>
+          <h2 id="draft-heading">Review draft</h2>
+          <p class="subtle" id="draft-explanation"></p>
+          <div id="target-wrap" hidden>
+            <label for="target" class="label">Record to correct</label>
+            <select id="target"></select>
+          </div>
+          <div class="fields">
+            <label>Observation <input id="symptom" type="text" maxlength="80"></label>
+            <label>Date <input id="day" type="date"></label>
+            <label>Time or part of day <input id="time" type="text" maxlength="40" placeholder="Unknown"></label>
+            <label>Episodes <input id="count" type="number" min="0" max="999" step="1" placeholder="Unspecified"></label>
+          </div>
+          <label class="check"><input id="absent" type="checkbox"> This symptom did not occur</label>
+          <p id="draft-detail" class="subtle" hidden></p>
+          <div class="form-footer">
+            <button type="button" class="primary" id="approve">Confirm and save</button>
+            <button type="button" class="quiet" id="discard">Discard</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="panel" aria-labelledby="timeline-title">
+          <div class="section-head">
+            <h2 id="timeline-title">Timeline</h2>
+            <span class="tally" id="record-count">0 records</span>
+          </div>
+          <p class="empty" id="empty-timeline">Confirmed observations will appear here.</p>
+          <ol class="timeline" id="timeline"></ol>
+        </section>
+
+        <section class="panel summary-panel" aria-labelledby="summary-title">
+          <h2 id="summary-title">Vet handoff</h2>
+          <p class="subtle">Generate an English summary from the confirmed timeline.</p>
+          <label class="label" for="pet">Pet’s name</label>
+          <div class="summary-controls">
+            <input id="pet" type="text" maxlength="60" value="Kiwi">
+            <button type="button" class="secondary" id="generate">Generate summary</button>
+          </div>
+          <p id="summary-error" class="message" role="status" hidden></p>
+          <div id="summary-result" hidden>
+            <p id="summary-text" tabindex="0"></p>
+            <button type="button" class="quiet" id="copy">Copy summary</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="wrap foot">Kiwi Care Log</footer>
+</body>
+</html>
