@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import test from "node:test";
-import { commitApprovedDraft } from "../web/timeline.mjs";
+import { commitApprovedDraft, prepareDraftFields } from "../web/timeline.mjs";
 
 const yesterday = { id: "old", revision: 1, symptom: "vomiting", count: 1, day: "2026-12-06", time: "morning" };
 const newer = { id: "newer", revision: 1, symptom: "appetite", count: null, day: "2026-12-07" };
@@ -39,4 +39,34 @@ test("an approval based on an old revision cannot replace the newer record", () 
     proposal: correction, previewRecords: [yesterday], latestRecords: [{ ...yesterday, revision: 2 }],
     values: { targetId: "old", symptom: "vomiting", count: 2 }, now,
   }), /changed since preview/);
+});
+
+test("a date-only correction keeps the original count in preview and after approval", () => {
+  const old = { ...yesterday, symptom: "diarrhea", absent: false };
+  const proposed = {
+    symptom: "diarrhea", day: "2026-12-07", time: null, count: null, absent: null,
+    detail: null, swallowed_at_unknown: false, source: "Actually the diarreah happens today",
+  };
+  const oldRecords = [old, newer];
+  const correction = { action: "correct", observation: proposed, target_ids: [old.id] };
+  const fields = prepareDraftFields(proposed, old);
+  assert.equal(fields.day, "2026-12-07");
+  assert.equal(fields.count, 1);
+  assert.equal(fields.time, "morning");
+  assert.equal(old.day, "2026-12-06");
+  const saved = commitApprovedDraft({
+    proposal: correction, values: { ...fields, targetId: old.id },
+    previewRecords: oldRecords, latestRecords: oldRecords, now,
+  });
+  assert.equal(saved.length, 2);
+  assert.equal(saved[0].day, "2026-12-07");
+  assert.equal(saved[0].count, 1);
+  assert.deepEqual(saved[1], newer);
+});
+
+test("moving an absence record keeps its absence without asking for a count", () => {
+  const old = { ...yesterday, absent: true, count: 0 };
+  const fields = prepareDraftFields({ symptom: old.symptom, day: "2026-12-07", absent: null }, old);
+  assert.equal(fields.absent, true);
+  assert.equal(fields.count, 0);
 });

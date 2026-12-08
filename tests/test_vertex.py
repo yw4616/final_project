@@ -20,8 +20,11 @@ RECORD = {
 PAYLOAD = {"note": NOTE, "today": TODAY, "records": [RECORD], "mode": "auto"}
 
 
-def proposal():
-    response = CLIENT.post("/api/propose", json=PAYLOAD)
+DATE_NOTE = "Actually the diarreah happens today"
+
+
+def proposal(note=NOTE):
+    response = CLIENT.post("/api/propose", json={**PAYLOAD, "note": note})
     response.raise_for_status()
     return response.json()
 
@@ -29,7 +32,7 @@ def proposal():
 class VertexTests(unittest.TestCase):
     def test_configured_correction_uses_vertex_response(self):
         model_fields = {
-            "action": "correct", "symptom": "diarrhea", "date_quote": "yesterday",
+            "action": "correct", "symptom": "diarrhea", "target_date_quote": "yesterday", "date_quote": None,
             "time_quote": None, "count": 2, "absent": False, "detail": None,
             "swallowed_at_unknown": False,
         }
@@ -57,6 +60,25 @@ class VertexTests(unittest.TestCase):
         self.assertEqual(draft["observation"]["count"], 2)
         self.assertEqual((draft["input_tokens"], draft["output_tokens"]), (125, 41))
 
+    def test_vertex_date_patch_can_omit_count_and_original_date(self):
+        fields = {
+            "action": "correct", "symptom": "diarrhea", "target_date_quote": None, "date_quote": "today",
+            "time_quote": None, "count": None, "absent": None, "detail": None,
+            "swallowed_at_unknown": False,
+        }
+        session = Mock()
+        session.post.return_value.json.return_value = {
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(fields)}]}}],
+        }
+        with patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "care-log-course"}), patch(
+            "carelog.vertex.open_vertex_session", return_value=nullcontext(session)
+        ):
+            draft = proposal(DATE_NOTE)
+        self.assertEqual((draft["engine"], draft["action"]), ("model", "correct"))
+        self.assertEqual(draft["target_ids"], [RECORD["id"]])
+        self.assertEqual(draft["observation"]["day"], TODAY)
+        self.assertIsNone(draft["observation"]["count"])
+
     def test_incomplete_vertex_candidate_uses_explicit_fallback(self):
         session = Mock()
         session.post.return_value.json.return_value = {"candidates": [{"finishReason": "MAX_TOKENS"}]}
@@ -80,6 +102,17 @@ class VertexTests(unittest.TestCase):
         self.assertGreater(draft["input_tokens"], 0)
         self.assertGreater(draft["output_tokens"], 0)
         print(f"Live Vertex AI correction: {draft['input_tokens']} input tokens, {draft['output_tokens']} output tokens.")
+
+
+    @unittest.skipUnless(os.environ.get("KIWI_LIVE_VERTEX") == "1", "set KIWI_LIVE_VERTEX=1 to call Vertex AI")
+    def test_real_vertex_date_correction(self):
+        self.assertIsNotNone(VertexSettings.configured(), "set GOOGLE_CLOUD_PROJECT first")
+        draft = proposal(DATE_NOTE)
+        self.assertEqual(draft["engine"], "model", "Vertex AI Gemini did not return a valid draft")
+        self.assertEqual(draft["action"], "correct")
+        self.assertEqual(draft["target_ids"], [RECORD["id"]])
+        self.assertEqual(draft["observation"]["day"], TODAY)
+        self.assertIsNone(draft["observation"]["count"])
 
 
 if __name__ == "__main__":

@@ -1,3 +1,17 @@
+export function prepareDraftFields(observation, existing) {
+  const absent = observation.absent ?? existing?.absent ?? false;
+  const inheritedCount = existing?.absent === absent ? existing.count : null;
+  return {
+    symptom: observation.symptom,
+    day: observation.day ?? existing?.day ?? null,
+    time: observation.time ?? existing?.time ?? null,
+    count: absent ? 0 : observation.count ?? inheritedCount ?? null,
+    absent,
+    detail: observation.detail ?? existing?.detail ?? null,
+    swallowed_at_unknown: observation.swallowed_at_unknown || Boolean(existing?.swallowed_at_unknown),
+  };
+}
+
 export function commitApprovedDraft({ proposal, values, previewRecords, latestRecords, newId, now }) {
   const fields = proposal.observation;
   const correction = proposal.action === "correct";

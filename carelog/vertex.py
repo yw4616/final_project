@@ -13,10 +13,11 @@ DEFAULT_MODEL = "gemini-3.5-flash-lite"
 FIELD_SCHEMA = {
     "action": {"type": "STRING", "enum": ["add", "correct"]},
     "symptom": {"type": "STRING"},
+    "target_date_quote": {"type": "STRING", "nullable": True},
     "date_quote": {"type": "STRING", "nullable": True},
     "time_quote": {"type": "STRING", "nullable": True},
     "count": {"type": "INTEGER", "nullable": True, "minimum": 0, "maximum": 999},
-    "absent": {"type": "BOOLEAN"},
+    "absent": {"type": "BOOLEAN", "nullable": True},
     "detail": {"type": "STRING", "nullable": True},
     "swallowed_at_unknown": {"type": "BOOLEAN"},
 }

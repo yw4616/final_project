@@ -49,6 +49,27 @@ class CareLogEval(unittest.TestCase):
         self.assertCountEqual(draft["target_ids"], ["today", "yesterday"])
         self.assertIsNone(draft["observation"]["day"])
 
+    def test_date_correction_finds_the_old_symptom_with_the_users_spelling(self):
+        saved = record("old", "diarrhea", YESTERDAY, "He has one time diarreah yesterday", 1)
+        vomiting = record("today-vomit", "vomiting", TODAY, "Kiwi vomited twice today.", 2)
+        draft = self.propose("Actually the diarreah happens today", [saved, vomiting])
+        self.assertEqual(draft["action"], "correct")
+        self.assertEqual(draft["target_ids"], ["old"])
+        self.assertEqual(draft["observation"]["day"], TODAY)
+        self.assertIsNone(draft["observation"]["count"])
+        self.assertIsNone(draft["observation"]["absent"])
+
+    def test_date_correction_can_name_the_old_date_or_leave_the_choice_to_the_owner(self):
+        saved = [
+            record("old", "diarrhea", YESTERDAY, "Kiwi had diarrhea once.", 1),
+            record("other", "diarrhea", TODAY, "Kiwi had diarrhea three times.", 3),
+        ]
+        ambiguous = self.propose("Actually the diarrhea happened today.", saved)
+        self.assertCountEqual(ambiguous["target_ids"], ["old", "other"])
+        explicit = self.propose("Diarrhea happened today, not yesterday.", saved)
+        self.assertEqual(explicit["target_ids"], ["old"])
+        self.assertEqual(explicit["observation"]["day"], TODAY)
+
     def test_ingestion_time_stays_unknown(self):
         note = "Kiwi vomited a wipe this morning, but I don't know when he swallowed it."
         draft = self.propose(note)

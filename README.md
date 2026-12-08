@@ -11,7 +11,7 @@ Open the app in a fresh browser profile. Run the tasks in order on the same time
 | Task | Exact steps | Expected result |
 | --- | --- | --- |
 | Record a change across days | Save `Kiwi vomited once yesterday.` Then enter `Kiwi did not vomit today.` and preview before confirming. | During the preview, yesterday's vomiting is the only saved record. After confirmation, today's **No vomiting** entry appears as a second record alongside yesterday's episode. |
-| Correct the right record | Save `Kiwi had diarrhea once yesterday.` Then save `Kiwi ate normally today.` Enter `Actually, Kiwi had diarrhea twice yesterday, not once.` and click **Preview record**. Check the selected record and confirm. | **Draft prepared with Vertex AI Gemini** appears with Vertex AI configured. The draft selects yesterday's diarrhea. Confirming changes its count from one to two. The newer appetite note remains and the total number of records stays at four. |
+| Correct the right record | Save `Kiwi had diarrhea once yesterday.` Then save `Kiwi ate normally today.` Enter `Actually, Kiwi had diarrhea twice yesterday, not once.` and click **Preview record**. Check the selected record and confirm. Then preview and confirm `Actually, the diarrhea happened today.` | **Draft prepared with Vertex AI Gemini** appears with Vertex AI configured. The draft selects yesterday's diarrhea. Confirming changes its count from one to two. The follow-up moves that same record to today and carries over the confirmed count of two. The appetite note remains and the total stays at four. |
 | Preserve an unknown time | Save `Kiwi vomited a wipe this morning, but I don't know when he swallowed it.` Then click **Generate summary**. | The timeline contains the new observation. The English handoff reports that the wipe was vomited up in the morning and that the time of swallowing is unknown. The preceding observations also appear. |
 
 To check memory across sessions, close the tab and reopen the same URL in the same browser profile. The five confirmed entries reappear. To run the sequence from scratch, use a fresh browser profile.
@@ -54,7 +54,7 @@ python -m unittest discover -s tests -v
 node --test tests/timeline.test.mjs
 ```
 
-Run one real Vertex AI correction and print token usage after configuring credentials:
+Run two real Vertex AI correction checks and print token usage after configuring credentials:
 
 ```bash
 KIWI_LIVE_VERTEX=1 python -m unittest discover -s tests -p test_vertex.py -v

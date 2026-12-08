@@ -4,6 +4,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+Action = Literal["add", "correct"]
+
+
 class Observation(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -11,13 +14,14 @@ class Observation(BaseModel):
     day: date | None
     time: str | None = Field(max_length=40)
     count: int | None = Field(ge=0, le=999)
-    absent: bool
+    absent: bool | None
     detail: str | None = Field(max_length=250)
     swallowed_at_unknown: bool
     source: str = Field(min_length=1, max_length=1600)
 
 
 class Record(Observation):
+    absent: bool
     id: str = Field(min_length=1, max_length=64)
     revision: int = Field(ge=1)
     saved_at: str = Field(min_length=1, max_length=32)
@@ -25,12 +29,13 @@ class Record(Observation):
 
 class ModelFields(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["add", "correct"]
+    action: Action
     symptom: str = Field(min_length=1, max_length=80)
+    target_date_quote: str | None
     date_quote: str | None
     time_quote: str | None
     count: int | None = Field(ge=0, le=999)
-    absent: bool
+    absent: bool | None
     detail: str | None = Field(max_length=250)
     swallowed_at_unknown: bool
 
@@ -44,7 +49,7 @@ class ProposeRequest(BaseModel):
 
 
 class Proposal(BaseModel):
-    action: Literal["add", "correct"]
+    action: Action
     observation: Observation
     target_ids: list[str]
     engine: Literal["model", "built-in", "built-in fallback"]

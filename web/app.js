@@ -1,4 +1,4 @@
-import { commitApprovedDraft } from "./timeline.mjs";
+import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs";
 
 const byId = (id) => document.getElementById(id);
 // Keep the same key so prior personal records remain available.
@@ -99,15 +99,29 @@ async function request(path, body) {
   return response.json();
 }
 
+function displayDraftFields() {
+  const targetId = byId("target").value;
+  const requiresTarget = proposal.action === "correct";
+  const existing = requiresTarget ? timeline.find(record => record.id === targetId) : undefined;
+  const blocked = requiresTarget && !existing;
+  const fields = prepareDraftFields(proposal.observation, existing);
+  byId("symptom").value = fields.symptom;
+  byId("day").value = fields.day || "";
+  byId("time").value = fields.time || "";
+  byId("count").value = fields.count ?? "";
+  byId("absent").checked = fields.absent;
+  for (const id of ["symptom", "day", "time", "count", "absent", "approve"]) {
+    byId(id).disabled = blocked;
+  }
+  const details = [fields.detail, fields.swallowed_at_unknown ? "Time of swallowing is unknown." : ""];
+  const detail = details.filter(Boolean).join(" ");
+  byId("draft-detail").textContent = detail;
+  byId("draft-detail").hidden = !detail;
+}
+
 function displayDraft() {
-  const item = proposal.observation;
-  byId("draft-heading").textContent = proposal.action === "correct" ? "Review correction" : "Review new observation";
-  byId("symptom").value = item.symptom;
-  byId("day").value = item.day || "";
-  byId("time").value = item.time || "";
-  byId("count").value = item.count ?? "";
-  byId("absent").checked = item.absent;
-  const needsTarget = proposal.action === "correct";
+  const requiresTarget = proposal.action === "correct";
+  byId("draft-heading").textContent = requiresTarget ? "Review correction" : "Review new observation";
   const target = byId("target");
   const targets = timeline.filter(record => proposal.target_ids.includes(record.id));
   target.replaceChildren(new Option(targets.length ? "Choose an existing record" : "No matching record found", ""));
@@ -115,14 +129,15 @@ function displayDraft() {
     target.add(new Option(dateLabel(record.day) + " · " + entryTitle(record) + " — " + record.source.slice(0, 95), record.id));
   }
   if (targets.length === 1) target.value = targets[0].id;
-  byId("target-wrap").hidden = !needsTarget;
-  byId("draft-explanation").textContent = needsTarget
-    ? "Check the old record and what will change before confirming."
-    : "Review the details before adding this to your timeline.";
-  byId("approve").disabled = needsTarget && !target.value;
-  const detail = [item.detail, item.swallowed_at_unknown ? "Time of swallowing is unknown." : ""].filter(Boolean).join(" ");
-  byId("draft-detail").textContent = detail;
-  byId("draft-detail").hidden = !detail;
+  byId("target-wrap").hidden = !requiresTarget;
+  let explanation = "Review the details before adding this to your timeline.";
+  if (requiresTarget) {
+    explanation = targets.length
+      ? "Choose or check the saved record. Details you did not change carry over."
+      : "Include the symptom and, if you know it, the original date to find the saved record.";
+  }
+  byId("draft-explanation").textContent = explanation;
+  displayDraftFields();
   byId("draft").hidden = false;
 }
 
@@ -161,7 +176,7 @@ async function preview() {
       "built-in": "Draft prepared with the built-in parser.",
     };
     notice(engineMessages[draft.engine] || "");
-    byId("symptom").focus();
+    byId(byId("symptom").disabled ? "target" : "symptom").focus();
   } catch {
     notice("Could not prepare the draft. Try again.", true);
   } finally {
@@ -253,7 +268,7 @@ byId("preview").addEventListener("click", preview);
 byId("note").addEventListener("input", clearDraft);
 byId("discard").addEventListener("click", clearDraft);
 byId("approve").addEventListener("click", confirm);
-byId("target").addEventListener("change", () => { byId("approve").disabled = !byId("target").value; });
+byId("target").addEventListener("change", displayDraftFields);
 byId("absent").addEventListener("change", () => { if (byId("absent").checked) byId("count").value = "0"; });
 byId("generate").addEventListener("click", generate);
 byId("copy").addEventListener("click", copy);
