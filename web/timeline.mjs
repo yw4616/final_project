@@ -26,6 +26,7 @@ export function commitApprovedDraft({ proposal, values, previewRecords, latestRe
   const time = values.time || (correction && !fields.time ? current.time : null);
   const stored = {
     ...fields, symptom: values.symptom, day, time, count: values.count, absent: values.absent,
+    source: current?.source ?? fields.source,
     detail: fields.detail || current?.detail || null,
     swallowed_at_unknown: fields.swallowed_at_unknown || Boolean(current?.swallowed_at_unknown),
     id: correction ? current.id : newId(),

@@ -85,6 +85,29 @@ class CareLogEval(unittest.TestCase):
         self.assertIn("time of swallowing unknown", result["text"])
         self.assertEqual(result["input_tokens"], 0)
 
+    def test_handoff_uses_the_corrected_date_instead_of_the_correction_sentence(self):
+        instruction = "Actually the diarrhea happens today not yesterday"
+        corrected = record("diarrhea", "diarrhea", TODAY, instruction, 1)
+        corrected.update(revision=2, detail=instruction)
+        older_source = "my pet vomit yesterday one time"
+        older = record("vomit", "vomiting", YESTERDAY, older_source, 1)
+        older["detail"] = older_source
+        response = CLIENT.post("/api/summary", json={"pet": "Kiwi", "records": [corrected, older]})
+        self.assertEqual(response.status_code, 200)
+        summary = response.json()["text"]
+        self.assertIn("Dec 6, 2026: vomiting reported (1 episode).", summary)
+        self.assertIn("Dec 7, 2026: diarrhea reported (1 episode).", summary)
+        self.assertNotIn("yesterday", summary)
+        self.assertNotIn("Actually", summary)
+
+    def test_handoff_keeps_additional_confirmed_facts(self):
+        note = "Kiwi vomited this morning and a wipe was found."
+        observed = record("vomit", "vomiting", TODAY, note)
+        observed.update(time="morning", detail="a wipe was found")
+        response = CLIENT.post("/api/summary", json={"pet": "Kiwi", "records": [observed]})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("A wipe was found", response.json()["text"])
+
     def test_unspecified_observation_date_is_not_filled_in(self):
         draft = self.propose("Kiwi had diarrhea.")
         self.assertIsNone(draft["observation"]["day"])

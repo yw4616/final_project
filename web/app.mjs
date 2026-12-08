@@ -1,4 +1,4 @@
-import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs?v=4";
+import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs?v=5";
 
 const byId = (id) => document.getElementById(id);
 // Keep the same key so prior personal records remain available.
@@ -60,7 +60,12 @@ function drawTimeline() {
     const stamp = [dateLabel(record.day), record.time].filter(Boolean).join(" · ");
     item.append(node("div", "entry-date", stamp));
     item.append(node("div", "entry-title", entryTitle(record)));
-    item.append(node("p", "entry-source", record.source));
+    if (record.source) {
+      const note = node("details", "entry-note", "");
+      note.append(node("summary", "", "Saved note"));
+      note.append(node("p", "entry-source", record.source));
+      item.append(note);
+    }
     list.append(item);
   }
   byId("record-count").textContent = timeline.length + (timeline.length === 1 ? " record" : " records");
@@ -126,7 +131,7 @@ function displayDraft() {
   const targets = timeline.filter(record => proposal.target_ids.includes(record.id));
   target.replaceChildren(new Option(targets.length ? "Choose an existing record" : "No matching record found", ""));
   for (const record of targets) {
-    target.add(new Option(dateLabel(record.day) + " · " + entryTitle(record) + " — " + record.source.slice(0, 95), record.id));
+    target.add(new Option(dateLabel(record.day) + " · " + entryTitle(record) + (record.time ? " · " + record.time : ""), record.id));
   }
   if (targets.length === 1) target.value = targets[0].id;
   byId("target-wrap").hidden = !requiresTarget;

@@ -42,7 +42,10 @@ test("an approval based on an old revision cannot replace the newer record", () 
 });
 
 test("a date-only correction keeps the original count in preview and after approval", () => {
-  const old = { ...yesterday, symptom: "diarrhea", absent: false };
+  const old = {
+    ...yesterday, symptom: "diarrhea", absent: false,
+    source: "Kiwi had diarrhea once yesterday.",
+  };
   const proposed = {
     symptom: "diarrhea", day: "2026-12-07", time: null, count: null, absent: null,
     detail: null, swallowed_at_unknown: false, source: "Actually the diarreah happens today",
@@ -61,6 +64,7 @@ test("a date-only correction keeps the original count in preview and after appro
   assert.equal(saved.length, 2);
   assert.equal(saved[0].day, "2026-12-07");
   assert.equal(saved[0].count, 1);
+  assert.equal(saved[0].source, old.source);
   assert.deepEqual(saved[1], newer);
 });
 

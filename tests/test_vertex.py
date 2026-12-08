@@ -63,7 +63,7 @@ class VertexTests(unittest.TestCase):
     def test_vertex_date_patch_can_omit_count_and_original_date(self):
         fields = {
             "action": "correct", "symptom": "diarrhea", "target_date_quote": None, "date_quote": "today",
-            "time_quote": None, "count": None, "absent": None, "detail": None,
+            "time_quote": None, "count": None, "absent": None, "detail": DATE_NOTE,
             "swallowed_at_unknown": False,
         }
         session = Mock()
@@ -78,6 +78,7 @@ class VertexTests(unittest.TestCase):
         self.assertEqual(draft["target_ids"], [RECORD["id"]])
         self.assertEqual(draft["observation"]["day"], TODAY)
         self.assertIsNone(draft["observation"]["count"])
+        self.assertIsNone(draft["observation"]["detail"])
 
     def test_incomplete_vertex_candidate_uses_explicit_fallback(self):
         session = Mock()
