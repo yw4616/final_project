@@ -15,8 +15,7 @@
         <span class="brand-mark" aria-hidden="true"><span></span></span>
         Kiwi Care Log
       </a>
-      <button class="quiet" id="return-home" type="button" hidden>Back to my log</button>
-      <span class="storage-label" id="storage-label">Saved in this browser</span>
+      <span class="storage-label">Saved in this browser</span>
     </div>
   </header>
 
@@ -26,22 +25,13 @@
       <p>Note what you notice. Share a clear timeline with your vet.</p>
     </section>
 
-    <section class="demo-strip" aria-labelledby="demo-title">
-      <h2 id="demo-title">Try a sample</h2>
-      <div class="sample-buttons">
-        <button type="button" class="sample" data-demo="new">New observation</button>
-        <button type="button" class="sample" data-demo="correction">Correct a record</button>
-        <button type="button" class="sample" data-demo="unknown">Unknown timing</button>
-      </div>
-      <span id="demo-label" class="demo-label" hidden>Sample timeline</span>
-    </section>
-
     <div class="columns">
       <div class="stack">
         <section class="panel" aria-labelledby="observation-title">
-          <h2 id="observation-title">Add an observation</h2>
+          <h2 id="observation-title">Record an observation</h2>
           <label for="note" class="label">What did you notice?</label>
-          <textarea id="note" rows="5" maxlength="1600" placeholder="Kiwi ate normally this morning and had no more vomiting."></textarea>
+          <textarea id="note" rows="5" maxlength="1600" aria-describedby="note-help"></textarea>
+          <p class="subtle note-help" id="note-help">Use this box for a new observation or to correct an earlier entry.</p>
           <div class="form-footer">
             <button type="button" class="primary" id="preview">Preview record</button>
           </div>

@@ -28,17 +28,11 @@ h1, h2 { margin: 0; font-weight: 650; line-height: 1.12; }
 h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.45rem, 5.5vw, 4.25rem); letter-spacing: -.045em; }
 h2 { font-size: 1.2rem; letter-spacing: -.025em; }
 .intro p { color: var(--muted); font-size: 1.05rem; margin: 12px 0 0; }
-.demo-strip { margin-bottom: 22px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 12px 15px; background: var(--tint); border: 1px solid #dce5d5; border-radius: 12px; }
-.demo-strip h2 { font-size: .88rem; letter-spacing: 0; }
-.sample-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
 button, textarea, input, select { font: inherit; color: inherit; }
 button { padding: 9px 13px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-size: .88rem; font-weight: 650; line-height: 1.3; }
 button:disabled { opacity: .55; cursor: not-allowed; }
 button:not(:disabled):hover { filter: brightness(.94); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.sample { background: #f8faf5; border-color: #d3decc; }
-.sample[aria-pressed="true"] { background: var(--leaf); color: white; }
-.demo-label { margin-left: auto; font-size: .82rem; color: var(--leaf); }
 .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
 .stack { display: grid; gap: 18px; min-width: 0; }
 .panel { padding: 23px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -47,6 +41,7 @@ button:not(:disabled):hover { filter: brightness(.94); }
 textarea, input, select { width: 100%; min-width: 0; border: 1px solid #c8cfc3; padding: 10px 11px; border-radius: 8px; background: #fff; }
 textarea { resize: vertical; line-height: 1.55; min-height: 125px; }
 textarea::placeholder, input::placeholder { color: #657168; }
+.note-help { margin: 7px 0 0; }
 .form-footer { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 13px; }
 .primary { background: var(--leaf); color: #fff; }
 .secondary { background: #e4eddc; border-color: #cedbc5; color: var(--ink); }
@@ -79,6 +74,5 @@ textarea::placeholder, input::placeholder { color: #657168; }
   .intro { padding: 34px 0 24px; }
   .columns { grid-template-columns: 1fr; gap: 18px; }
   .panel { padding: 18px; }
-  .demo-label { margin-left: 0; }
 }
 @media (max-width: 365px) { .fields { grid-template-columns: 1fr; } }

@@ -1,46 +1,21 @@
 import { commitApprovedDraft } from "./timeline.mjs";
 
 const byId = (id) => document.getElementById(id);
-const demos = {
-  new: { text: "Kiwi did not vomit today.", seed: "new", mode: "demo" },
-  correction: { text: "Actually, Kiwi had diarrhea twice yesterday, not once.", seed: "correction", mode: "auto" },
-  unknown: { text: "Kiwi vomited a wipe this morning, but I don't know when he swallowed it.", seed: null, mode: "demo" },
-};
-let workspace = "personal";
+// Keep the same key so prior personal records remain available.
+const STORAGE_KEY = "kiwi-care-log.v1.personal";
 let timeline = [];
 let proposal = null;
 let pending = false;
-let workspaceVersion = 0;
 
-function localDate(offset = 0) {
+function localDate() {
   const now = new Date();
-  now.setDate(now.getDate() + offset);
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 }
 
-function storageKey() {
-  return "kiwi-care-log.v1." + workspace;
-}
-
-function seedExample(kind) {
-  const record = (id, daysAgo, symptom, count, source) => ({
-    id, day: localDate(-daysAgo), time: null, symptom, count, absent: false, detail: null,
-    swallowed_at_unknown: false, source, revision: 1, saved_at: new Date().toISOString(),
-  });
-  if (kind === "new") return [record("sample-vomit", 1, "vomiting", 1, "Kiwi vomited once yesterday.")];
-  if (kind === "correction") {
-    return [
-      record("sample-diarrhea", 1, "diarrhea", 1, "Kiwi had diarrhea once yesterday."),
-      record("sample-appetite", 0, "appetite", null, "Kiwi ate normally today."),
-    ];
-  }
-  return [];
-}
-
 function readTimeline() {
-  const raw = localStorage.getItem(storageKey());
-  if (raw === null) return workspace === "personal" ? [] : seedExample(demos[workspace].seed);
-  return JSON.parse(raw);
+  const records = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+  if (!Array.isArray(records)) throw new Error("The saved timeline is invalid.");
+  return records;
 }
 
 function dateLabel(day) {
@@ -105,28 +80,13 @@ function clearDraft() {
   byId("draft").hidden = true;
 }
 
-function loadWorkspace(next, loadSample = false) {
-  workspaceVersion += 1;
-  workspace = next;
-  pending = false;
-  byId("preview").disabled = false;
-  clearDraft();
-  clearSummary();
-  notice();
+function loadTimeline() {
   try {
     timeline = readTimeline();
+    drawTimeline();
   } catch {
-    timeline = [];
-    notice("This browser’s storage could not be read.", true);
+    notice("This browser’s timeline could not be read.", true);
   }
-  byId("note").value = loadSample ? demos[next].text : "";
-  byId("return-home").hidden = next === "personal";
-  byId("storage-label").hidden = next !== "personal";
-  byId("demo-label").hidden = next === "personal";
-  for (const button of document.querySelectorAll("[data-demo]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.demo === next));
-  }
-  drawTimeline();
 }
 
 async function request(path, body) {
@@ -175,7 +135,6 @@ async function preview() {
     return;
   }
   clearDraft();
-  const version = workspaceVersion;
   pending = true;
   byId("preview").disabled = true;
   notice("Preparing your draft…");
@@ -184,9 +143,8 @@ async function preview() {
     const records = timeline;
     drawTimeline();
     const draft = await request("/api/propose", {
-      note, today: localDate(), records, mode: demos[workspace]?.mode ?? "auto",
+      note, today: localDate(), records,
     });
-    if (version !== workspaceVersion) return;
     if (note !== byId("note").value.trim()) {
       notice("The observation changed during preview. Preview again.", true);
       return;
@@ -200,17 +158,15 @@ async function preview() {
     const engineMessages = {
       model: "Draft prepared with Vertex AI Gemini.",
       "built-in fallback": "Gemini was unavailable. This draft used the built-in parser.",
-      "built-in": workspace === "correction" ? "Vertex AI is not configured. This draft used the built-in parser." : "",
+      "built-in": "Draft prepared with the built-in parser.",
     };
     notice(engineMessages[draft.engine] || "");
     byId("symptom").focus();
   } catch {
-    if (version === workspaceVersion) notice("Could not prepare the draft. Your timeline is unchanged. Try again.", true);
+    notice("Could not prepare the draft. Try again.", true);
   } finally {
-    if (version === workspaceVersion) {
-      pending = false;
-      byId("preview").disabled = false;
-    }
+    pending = false;
+    byId("preview").disabled = false;
   }
 }
 
@@ -234,7 +190,7 @@ function applyConfirmed() {
     proposal, values, previewRecords: timeline, latestRecords: readTimeline(),
     newId: () => crypto.randomUUID(), now: new Date().toISOString(),
   });
-  localStorage.setItem(storageKey(), JSON.stringify(updated));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   timeline = updated;
   clearDraft();
   clearSummary();
@@ -246,14 +202,13 @@ function applyConfirmed() {
 async function confirm() {
   if (!proposal || byId("approve").disabled) return;
   const approvedProposal = proposal;
-  const key = storageKey();
   byId("approve").disabled = true;
   try {
     const save = () => {
-      if (proposal === approvedProposal && storageKey() === key) applyConfirmed();
+      if (proposal === approvedProposal) applyConfirmed();
     };
     if (navigator.locks) {
-      await navigator.locks.request(key, save);
+      await navigator.locks.request(STORAGE_KEY, save);
     } else {
       save();
     }
@@ -270,19 +225,18 @@ async function generate() {
     return;
   }
   clearSummary();
-  const version = workspaceVersion;
   const records = timeline;
   byId("generate").disabled = true;
   try {
     const result = await request("/api/summary", { pet, records });
-    if (version !== workspaceVersion || records !== timeline || pet !== byId("pet").value.trim()) return;
+    if (records !== timeline || pet !== byId("pet").value.trim()) return;
     byId("summary-text").textContent = result.text;
     byId("summary-result").hidden = false;
     byId("summary-text").focus();
   } catch {
-    if (version === workspaceVersion) notice("Could not generate the summary. Try again.", true, "summary-error");
+    notice("Could not generate the summary. Try again.", true, "summary-error");
   } finally {
-    if (version === workspaceVersion) byId("generate").disabled = timeline.length === 0;
+    byId("generate").disabled = timeline.length === 0;
   }
 }
 
@@ -295,10 +249,6 @@ async function copy() {
   }
 }
 
-for (const button of document.querySelectorAll("[data-demo]")) {
-  button.addEventListener("click", () => loadWorkspace(button.dataset.demo, true));
-}
-byId("return-home").addEventListener("click", () => loadWorkspace("personal"));
 byId("preview").addEventListener("click", preview);
 byId("note").addEventListener("input", clearDraft);
 byId("discard").addEventListener("click", clearDraft);
@@ -309,14 +259,13 @@ byId("generate").addEventListener("click", generate);
 byId("copy").addEventListener("click", copy);
 byId("pet").addEventListener("input", clearSummary);
 window.addEventListener("storage", (event) => {
-  if (event.key === storageKey()) {
+  if (event.key === STORAGE_KEY || event.key === null) {
     if (proposal) {
       notice("The timeline changed in another tab. Preview again before confirming.", true);
       clearDraft();
     }
-    timeline = readTimeline();
     clearSummary();
-    drawTimeline();
+    loadTimeline();
   }
 });
-loadWorkspace("personal");
+loadTimeline();

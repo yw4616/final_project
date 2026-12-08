@@ -6,15 +6,15 @@ Kiwi Care Log is a browser-based agent for dog owners. It turns a short owner no
 
 ## Try three tasks
 
-Open the app. The sample buttons start separate timelines using fictional records. A fresh browser profile gives each sample its original state.
+Open the app in a fresh browser profile. Run the tasks in order on the same timeline. Each quoted line is a separate entry in the main observation box. To save an entry, click **Preview record**, review the draft, and click **Confirm and save**.
 
 | Task | Exact steps | Expected result |
 | --- | --- | --- |
-| Record a change across days | Click **New observation**, then **Preview record**. Check the timeline before clicking **Confirm and save**. | Before confirmation, yesterday's one vomiting episode is the only record. After confirmation, today's **No vomiting** entry appears alongside yesterday's original record. |
-| Correct the right record | Click **Correct a record** and **Preview record**. Look for **Draft prepared with Vertex AI Gemini**, check the selected record, and confirm. | With Vertex AI configured, the draft comes from Gemini. It targets yesterday's diarrhea, even though the appetite note is newer. The diarrhea count becomes two and the appetite note remains. The timeline still has two records. |
-| Preserve an unknown time | Click **Unknown timing**, **Preview record**, and **Confirm and save**. Then click **Generate summary**. | The English handoff says a wipe was vomited up in the morning and that the swallowing time is unknown. |
+| Record a change across days | Save `Kiwi vomited once yesterday.` Then enter `Kiwi did not vomit today.` and preview before confirming. | During the preview, yesterday's vomiting is the only saved record. After confirmation, today's **No vomiting** entry appears as a second record alongside yesterday's episode. |
+| Correct the right record | Save `Kiwi had diarrhea once yesterday.` Then save `Kiwi ate normally today.` Enter `Actually, Kiwi had diarrhea twice yesterday, not once.` and click **Preview record**. Check the selected record and confirm. | **Draft prepared with Vertex AI Gemini** appears with Vertex AI configured. The draft selects yesterday's diarrhea. Confirming changes its count from one to two. The newer appetite note remains and the total number of records stays at four. |
+| Preserve an unknown time | Save `Kiwi vomited a wipe this morning, but I don't know when he swallowed it.` Then click **Generate summary**. | The timeline contains the new observation. The English handoff reports that the wipe was vomited up in the morning and that the time of swallowing is unknown. The preceding observations also appear. |
 
-To check memory across sessions, use **Back to my log** and save a note in the personal timeline. Close the tab and reopen the app in the same browser profile. The confirmed entry reappears.
+To check memory across sessions, close the tab and reopen the same URL in the same browser profile. The five confirmed entries reappear. To run the sequence from scratch, use a fresh browser profile.
 
 ## Course concepts
 
@@ -45,7 +45,7 @@ export GOOGLE_CLOUD_LOCATION=global
 python -m uvicorn carelog.app:app --host 127.0.0.1 --port 8080
 ```
 
-Open [the local app](http://127.0.0.1:8080). The default model is `gemini-3.5-flash-lite`, overridable with `VERTEX_GEMINI_MODEL`. If you start the app without a Cloud project, you can still use the built-in parser. The other two sample workflows use the built-in parser for reproducible grading. The **Correct a record** sample and personal notes use Vertex AI when configured. A fallback is labeled in the draft.
+Open [the local app](http://127.0.0.1:8080). The default model is `gemini-3.5-flash-lite`, overridable with `VERTEX_GEMINI_MODEL`. If you start the app without a Cloud project, you can still use the built-in parser. All observations and corrections use Vertex AI when configured. The draft labels whether it came from Gemini or the built-in parser.
 
 Run the deterministic evaluations and storage tests:
 
@@ -75,6 +75,6 @@ After the first successful deployment, check the service home page and `/health`
 ## Four-minute class demo
 
 - **0:00–0:30** — Set up the problem. A first-time dog owner has fragmented notes and needs to tell a vet what changed by day.
-- **0:30–2:35** — Show the new observation and correction. Pause at the draft so the audience can see yesterday's record before approval. Finish with the handoff showing the unknown ingestion time.
-- **2:35–3:35** — Explain the fixed fields, confirmation, and why a new observation cannot erase yesterday's record. Refresh a personal timeline to show what was saved.
+- **0:30–2:35** — Use the main observation box for the new observation and the correction. Have the initial yesterday records ready. Pause at the correction draft so the audience can see the old record before approval. Finish with the handoff showing the unknown ingestion time.
+- **2:35–3:35** — Explain the fixed fields, confirmation, and why a new observation cannot erase yesterday's record. Refresh the page to show what was saved.
 - **3:35–4:00** — Wrap up with the benefit to the owner and the path from report to handoff. Keep a completed summary open in a second tab.
