@@ -1,0 +1,71 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+class Element {
+  constructor() {
+    this.value = "";
+    this.textContent = "";
+    this.hidden = false;
+    this.disabled = false;
+    this.dataset = {};
+    this.listeners = new Map();
+  }
+
+  addEventListener(type, handle) {
+    this.listeners.set(type, handle);
+  }
+
+  replaceChildren() {}
+  add() {}
+  focus() {}
+}
+
+test("the recorder starts and clicking Preview sends the note and displays a draft", async () => {
+  const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  const elements = new Map(Array.from(html.matchAll(/ id="([^"]+)"/g), ([, id]) => [id, new Element()]));
+  const preview = elements.get("preview");
+  assert.match(html, /id="preview" disabled/);
+  preview.disabled = true;
+  const storage = new Map();
+  let sent;
+  let respond;
+  globalThis.document = { getElementById: id => elements.get(id) };
+  globalThis.window = { addEventListener() {} };
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
+  });
+  globalThis.Option = class {};
+  globalThis.fetch = async (path, options) => {
+    sent = { path, body: JSON.parse(options.body) };
+    return new Promise(resolve => { respond = resolve; });
+  };
+
+  await import("../web/app.mjs");
+  assert.equal(preview.disabled, false);
+  const note = "my dog vomiting yesterday one time";
+  elements.get("note").value = note;
+  const finish = preview.listeners.get("click")();
+  assert.equal(elements.get("message").textContent, "Preparing your draft…");
+  assert.deepEqual(sent.body.records, []);
+  assert.equal(sent.body.note, note);
+  assert.equal(sent.path, "/api/propose");
+
+  respond({
+    ok: true,
+    json: async () => ({
+      action: "add", target_ids: [], engine: "built-in",
+      observation: { symptom: "vomiting", day: "2026-12-06", count: 1, absent: false, source: note },
+    }),
+  });
+  await finish;
+  assert.equal(elements.get("draft").hidden, false);
+  assert.equal(elements.get("count").value, 1);
+  assert.equal(elements.get("day").value, "2026-12-06");
+  assert.equal(preview.disabled, false);
+  assert.equal(storage.size, 0);
+});

@@ -21,8 +21,8 @@ To check memory across sessions, close the tab and reopen the same URL in the sa
 | Concept | Group | Implementation |
 | --- | --- | --- |
 | Structured output | Tools and Harnesses | [carelog/models.py](carelog/models.py) defines the observation and strict model response schemas. [carelog/vertex.py](carelog/vertex.py) requests structured JSON from Vertex AI Gemini. [carelog/agent.py](carelog/agent.py) builds and checks the proposal. |
-| Human-in-the-loop approval | Tools and Harnesses | [web/app.js](web/app.js) previews an editable draft, selects a matching record for a correction, and writes to the timeline on confirmation. |
-| Memory across sessions | Memory and Context | [web/app.js](web/app.js) saves and reloads confirmed records in browser storage. The timeline persists in the same browser profile and origin. |
+| Human-in-the-loop approval | Tools and Harnesses | [web/app.mjs](web/app.mjs) previews an editable draft, selects a matching record for a correction, and writes to the timeline on confirmation. |
+| Memory across sessions | Memory and Context | [web/app.mjs](web/app.mjs) saves and reloads confirmed records in browser storage. The timeline persists in the same browser profile and origin. |
 
 The service is stateless. The browser sends the relevant confirmed timeline to the app when proposing or generating a summary. If Vertex AI is configured, Gemini receives the latest owner note for extraction. Drafts and confirmed records are kept separate. The app retains records in this browser and uses confirmed entries to generate a factual handoff.
 
@@ -51,7 +51,7 @@ Run the deterministic evaluations and storage tests:
 
 ```bash
 python -m unittest discover -s tests -v
-node --test tests/timeline.test.mjs
+node --test tests/*.test.mjs
 ```
 
 Run two real Vertex AI correction checks and print token usage after configuring credentials:

@@ -1,4 +1,4 @@
-import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs";
+import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs?v=4";
 
 const byId = (id) => document.getElementById(id);
 // Keep the same key so prior personal records remain available.
@@ -283,4 +283,6 @@ window.addEventListener("storage", (event) => {
     loadTimeline();
   }
 });
+notice();
+byId("preview").disabled = false;
 loadTimeline();

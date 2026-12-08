@@ -6,7 +6,14 @@
   <meta name="theme-color" content="#f9f7f1">
   <title>Kiwi Care Log</title>
   <link rel="stylesheet" href="/assets/style.css">
-  <script type="module" src="/assets/app.js"></script>
+  <script type="module">
+    import("/assets/app.mjs").catch(() => {
+      const status = document.getElementById("message");
+      status.textContent = "The recorder could not start. Reload this page and try again.";
+      status.dataset.error = "true";
+      status.hidden = false;
+    });
+  </script>
 </head>
 <body>
   <header class="masthead">
@@ -33,9 +40,10 @@
           <textarea id="note" rows="5" maxlength="1600" aria-describedby="note-help"></textarea>
           <p class="subtle note-help" id="note-help">Use this box for a new observation or to correct an earlier entry.</p>
           <div class="form-footer">
-            <button type="button" class="primary" id="preview">Preview record</button>
+            <button type="button" class="primary" id="preview" disabled>Preview record</button>
           </div>
-          <p class="message" id="message" role="status" hidden></p>
+          <p class="message" id="message" role="status">Starting the recorder…</p>
+          <noscript><p class="message">Enable JavaScript to preview and save records.</p></noscript>
         </section>
 
         <section class="panel draft-panel" id="draft" aria-labelledby="draft-heading" hidden>

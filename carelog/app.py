@@ -1,8 +1,7 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 
 from .agent import propose
 from .models import Proposal, ProposeRequest, SummaryRequest
@@ -10,12 +9,25 @@ from .summary import make_summary
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Kiwi Care Log")
-app.mount("/assets", StaticFiles(directory=WEB), name="assets")
+WEB_HEADERS = {"Cache-Control": "no-cache"}
+WEB_ASSETS = {
+    "app.mjs": "text/javascript",
+    "timeline.mjs": "text/javascript",
+    "style.css": "text/css",
+}
 
 
 @app.get("/")
 def home() -> FileResponse:
-    return FileResponse(WEB / "index.html")
+    return FileResponse(WEB / "index.html", headers=WEB_HEADERS)
+
+
+@app.get("/assets/{asset}", include_in_schema=False)
+def web_asset(asset: str) -> FileResponse:
+    media_type = WEB_ASSETS.get(asset)
+    if media_type is None:
+        raise HTTPException(status_code=404)
+    return FileResponse(WEB / asset, media_type=media_type, headers=WEB_HEADERS)
 
 
 @app.get("/health")
