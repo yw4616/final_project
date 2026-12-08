@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from .agent import propose
 from .models import Proposal, ProposeRequest, SummaryRequest
 from .summary import make_summary
+from .questions import TimelineAnswer, TimelineQuestion, query_timeline
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Kiwi Care Log")
@@ -43,3 +44,9 @@ def propose_observation(request: ProposeRequest) -> Proposal:
 @app.post("/api/summary")
 def summary(request: SummaryRequest) -> dict[str, str | int]:
     return {"text": make_summary(request), "input_tokens": 0, "output_tokens": 0}
+
+
+
+@app.post("/api/timeline-question", response_model=TimelineAnswer)
+def timeline_question(request: TimelineQuestion) -> TimelineAnswer:
+    return query_timeline(request)

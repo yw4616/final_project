@@ -1,6 +1,6 @@
 # Kiwi Care Log
 
-Kiwi Care Log is a browser-based agent for dog owners. It turns a short owner note into an editable observation, asks for approval before changing the timeline, and composes an English handoff for a vet from approved records.
+Kiwi Care Log is a browser-based agent for dog owners. It turns a short owner note into an editable observation, asks for approval before changing the timeline, answers questions about the confirmed timeline, and composes an English handoff for a vet.
 
 **Cloud Run:** Pending deployment. Update this line and `submission.json` with the verified service URL before submission.
 
@@ -15,6 +15,12 @@ Open the app in a fresh browser profile. Run the tasks in order on the same time
 | Preserve an unknown time | Save `Kiwi vomited a wipe this morning, but I don't know when he swallowed it.` Then click **Generate summary**. | The timeline contains the new observation. The English handoff reports that the wipe was vomited up in the morning and that the time of swallowing is unknown. The preceding observations also appear. |
 
 To check memory across sessions, close the tab and reopen the same URL in the same browser profile. The five confirmed entries reappear. To run the sequence from scratch, use a fresh browser profile.
+
+## Ask the timeline
+
+Use the same input box for a question and click **Ask timeline**. After trying the three tasks above, ask `When did Kiwi last vomit?`, `How many vomiting episodes were recorded yesterday?`, or `What did I log today?`. The answer links to the records it used and leaves the timeline unchanged. Use **Preview record** for an entry or correction.
+
+When Vertex AI is configured, Gemini translates the question into a structured date and symptom query. The app computes the answer over confirmed records. The model receives the question and local date. Without Vertex AI, a built-in search supports common English and Chinese phrases for dates, episode counts, and saved observations.
 
 ## Course concepts
 
@@ -54,10 +60,10 @@ python -m unittest discover -s tests -v
 node --test tests/*.test.mjs
 ```
 
-Run two real Vertex AI correction checks and print token usage after configuring credentials:
+After configuring credentials, run the suite with real Vertex AI tests enabled for corrections and timeline questions:
 
 ```bash
-KIWI_LIVE_VERTEX=1 python -m unittest discover -s tests -p test_vertex.py -v
+KIWI_LIVE_VERTEX=1 python -m unittest discover -s tests -v
 ```
 
 This check fails if the application falls back to the parser. The built-in parser and summary use zero model tokens. A successful Vertex AI proposal reports `input_tokens` and `output_tokens` in its API response, including any thinking tokens reported by Vertex AI in the output total. To estimate cost, multiply each token count by the configured model's corresponding rate per token.

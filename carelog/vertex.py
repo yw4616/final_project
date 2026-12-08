@@ -1,6 +1,9 @@
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import TypeVar
+
+from pydantic import BaseModel
 
 from .models import ModelFields
 
@@ -72,7 +75,11 @@ def open_vertex_session():
         raise VertexError(f"Vertex request failed ({type(error).__name__})") from error
 
 
-def extract_fields(note: str, instructions: str, settings: VertexSettings) -> tuple[ModelFields, int, int]:
+ResultModel = TypeVar("ResultModel", bound=BaseModel)
+
+
+def generate_json(note: str, instructions: str, settings: VertexSettings, schema: dict,
+                  result_model: type[ResultModel]) -> tuple[ResultModel, int, int]:
     with open_vertex_session() as session:
         response = session.post(
             settings.url(),
@@ -81,7 +88,7 @@ def extract_fields(note: str, instructions: str, settings: VertexSettings) -> tu
                 "contents": [{"role": "user", "parts": [{"text": note}]}],
                 "generationConfig": {
                     "responseMimeType": "application/json",
-                    "responseSchema": RESPONSE_SCHEMA,
+                    "responseSchema": schema,
                     "maxOutputTokens": 1536,
                 },
             },
@@ -95,10 +102,15 @@ def extract_fields(note: str, instructions: str, settings: VertexSettings) -> tu
         raise VertexError("Vertex did not return a complete extraction")
     parts = candidates[0].get("content", {}).get("parts", [])
     content = "".join(part.get("text", "") for part in parts if not part.get("thought"))
-    fields = ModelFields.model_validate_json(content)
+    fields = result_model.model_validate_json(content)
     usage = result.get("usageMetadata") or {}
     return (
         fields,
         int(usage.get("promptTokenCount") or 0),
         int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0),
     )
+
+
+
+def extract_fields(note: str, instructions: str, settings: VertexSettings) -> tuple[ModelFields, int, int]:
+    return generate_json(note, instructions, settings, RESPONSE_SCHEMA, ModelFields)

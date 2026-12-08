@@ -57,6 +57,8 @@ function drawTimeline() {
   list.replaceChildren();
   for (const record of sorted) {
     const item = node("li", "entry", "");
+    item.id = "entry-" + record.id;
+    item.tabIndex = -1;
     const stamp = [dateLabel(record.day), record.time].filter(Boolean).join(" · ");
     item.append(node("div", "entry-date", stamp));
     item.append(node("div", "entry-title", entryTitle(record)));
@@ -71,6 +73,19 @@ function drawTimeline() {
   byId("record-count").textContent = timeline.length + (timeline.length === 1 ? " record" : " records");
   byId("empty-timeline").hidden = timeline.length > 0;
   byId("generate").disabled = timeline.length === 0;
+}
+
+function clearAnswer() {
+  byId("answer").hidden = true;
+  byId("answer-text").textContent = "";
+  byId("answer-sources").replaceChildren();
+  byId("answer-sources").hidden = true;
+}
+
+function setPending(active) {
+  pending = active;
+  byId("preview").disabled = active;
+  byId("ask").disabled = active;
 }
 
 function clearSummary() {
@@ -155,8 +170,8 @@ async function preview() {
     return;
   }
   clearDraft();
-  pending = true;
-  byId("preview").disabled = true;
+  clearAnswer();
+  setPending(true);
   notice("Preparing your draft…");
   try {
     timeline = readTimeline();
@@ -185,8 +200,52 @@ async function preview() {
   } catch {
     notice("Could not prepare the draft. Try again.", true);
   } finally {
-    pending = false;
-    byId("preview").disabled = false;
+    setPending(false);
+  }
+}
+
+async function askTimeline() {
+  if (pending) return;
+  const question = byId("note").value.trim();
+  if (!question) {
+    notice("Enter a question about your timeline first.", true);
+    byId("note").focus();
+    return;
+  }
+  clearDraft();
+  clearAnswer();
+  setPending(true);
+  notice("Checking your confirmed timeline…");
+  try {
+    timeline = readTimeline();
+    const records = timeline;
+    drawTimeline();
+    const answer = await request("/api/timeline-question", { question, today: localDate(), records });
+    if (records !== timeline || question !== byId("note").value.trim()) {
+      notice("The question or timeline changed. Ask again.", true);
+      return;
+    }
+    byId("answer-text").textContent = answer.text;
+    const sources = byId("answer-sources");
+    for (const id of answer.record_ids) {
+      const record = records.find(entry => entry.id === id);
+      if (!record) continue;
+      const button = node("button", "quiet", dateLabel(record.day) + " · " + entryTitle(record));
+      button.type = "button";
+      button.addEventListener("click", () => byId("entry-" + id)?.focus());
+      sources.append(button);
+    }
+    sources.hidden = sources.childElementCount === 0;
+    byId("answer").hidden = false;
+    const engineMessages = {
+      model: "Question interpreted with Vertex AI Gemini.",
+      "built-in fallback": "Gemini was unavailable. The answer used the built-in search.",
+    };
+    notice(engineMessages[answer.engine] || "");
+  } catch {
+    notice("Could not answer the timeline question. Try again.", true);
+  } finally {
+    setPending(false);
   }
 }
 
@@ -213,6 +272,7 @@ function applyConfirmed() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   timeline = updated;
   clearDraft();
+  clearAnswer();
   clearSummary();
   byId("note").value = "";
   drawTimeline();
@@ -270,7 +330,11 @@ async function copy() {
 }
 
 byId("preview").addEventListener("click", preview);
-byId("note").addEventListener("input", clearDraft);
+byId("ask").addEventListener("click", askTimeline);
+byId("note").addEventListener("input", () => {
+  clearDraft();
+  clearAnswer();
+});
 byId("discard").addEventListener("click", clearDraft);
 byId("approve").addEventListener("click", confirm);
 byId("target").addEventListener("change", displayDraftFields);
@@ -284,10 +348,11 @@ window.addEventListener("storage", (event) => {
       notice("The timeline changed in another tab. Preview again before confirming.", true);
       clearDraft();
     }
+    clearAnswer();
     clearSummary();
     loadTimeline();
   }
 });
 notice();
-byId("preview").disabled = false;
+setPending(false);
 loadTimeline();

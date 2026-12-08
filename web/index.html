@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f9f7f1">
   <title>Kiwi Care Log</title>
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
   <script type="module">
-    import("/assets/app.mjs?v=5").catch(() => {
+    import("/assets/app.mjs?v=6").catch(() => {
       const status = document.getElementById("message");
       status.textContent = "The recorder could not start. Reload this page and try again.";
       status.dataset.error = "true";
@@ -35,15 +35,21 @@
     <div class="columns">
       <div class="stack">
         <section class="panel" aria-labelledby="observation-title">
-          <h2 id="observation-title">Record an observation</h2>
-          <label for="note" class="label">What did you notice?</label>
+          <h2 id="observation-title">Record or ask</h2>
+          <label for="note" class="label">What would you like to record or ask?</label>
           <textarea id="note" rows="5" maxlength="1600" aria-describedby="note-help"></textarea>
-          <p class="subtle note-help" id="note-help">Use this box for a new observation or to correct an earlier entry.</p>
+          <p class="subtle note-help" id="note-help">Enter an observation, a correction, or a question like “When did Kiwi last vomit?”</p>
           <div class="form-footer">
             <button type="button" class="primary" id="preview" disabled>Preview record</button>
+            <button type="button" class="secondary" id="ask" disabled>Ask timeline</button>
           </div>
           <p class="message" id="message" role="status">Starting the recorder…</p>
-          <noscript><p class="message">Enable JavaScript to preview and save records.</p></noscript>
+          <noscript><p class="message">Enable JavaScript to use the timeline.</p></noscript>
+          <div id="answer" class="timeline-answer" hidden>
+            <h3>Timeline answer</h3>
+            <p id="answer-text" role="status"></p>
+            <div id="answer-sources" class="answer-sources" hidden></div>
+          </div>
         </section>
 
         <section class="panel draft-panel" id="draft" aria-labelledby="draft-heading" hidden>

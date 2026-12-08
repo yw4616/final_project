@@ -21,7 +21,7 @@ class Element {
   focus() {}
 }
 
-test("the recorder starts and clicking Preview sends the note and displays a draft", async () => {
+test("the recorder starts and Preview and Ask both use the one input and never save on their own", async () => {
   const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
   const elements = new Map(Array.from(html.matchAll(/ id="([^"]+)"/g), ([, id]) => [id, new Element()]));
   const preview = elements.get("preview");
@@ -67,5 +67,19 @@ test("the recorder starts and clicking Preview sends the note and displays a dra
   assert.equal(elements.get("count").value, 1);
   assert.equal(elements.get("day").value, "2026-12-06");
   assert.equal(preview.disabled, false);
+  assert.equal(storage.size, 0);
+
+  const question = "When did Kiwi last vomit?";
+  elements.get("note").value = question;
+  const ending = elements.get("ask").listeners.get("click")();
+  assert.equal(sent.path, "/api/timeline-question");
+  assert.equal(sent.body.question, question);
+  respond({
+    ok: true,
+    json: async () => ({ text: "There are no confirmed observations in your timeline yet.", record_ids: [], engine: "built-in" }),
+  });
+  await ending;
+  assert.equal(elements.get("answer").hidden, false);
+  assert.match(elements.get("answer-text").textContent, /no confirmed observations/);
   assert.equal(storage.size, 0);
 });
