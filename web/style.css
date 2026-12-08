@@ -84,3 +84,5 @@ textarea::placeholder, input::placeholder { color: #657168; }
 .timeline-answer p { margin: 0; line-height: 1.5; font-size: .95rem; }
 .answer-sources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
 .answer-sources .quiet { font-size: .8rem; padding: 5px 9px; border-color: var(--line); }
+
+.clear-records { margin-top: 14px; font-size: .82rem; }

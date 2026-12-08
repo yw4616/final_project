@@ -1,8 +1,14 @@
-import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs?v=5";
+import { commitApprovedDraft, prepareDraftFields } from "./timeline.mjs?v=7";
 
 const byId = (id) => document.getElementById(id);
-// Keep the same key so prior personal records remain available.
-const STORAGE_KEY = "kiwi-care-log.v1.personal";
+const STORAGE_KEY = "kiwi-care-log.v2.personal";
+const SAVED_RECORD_KEYS = [
+  STORAGE_KEY,
+  "kiwi-care-log.v1.personal",
+  "kiwi-care-log.v1.new",
+  "kiwi-care-log.v1.correction",
+  "kiwi-care-log.v1.unknown",
+];
 let timeline = [];
 let proposal = null;
 let pending = false;
@@ -73,6 +79,38 @@ function drawTimeline() {
   byId("record-count").textContent = timeline.length + (timeline.length === 1 ? " record" : " records");
   byId("empty-timeline").hidden = timeline.length > 0;
   byId("generate").disabled = timeline.length === 0;
+  updateClearButton();
+}
+
+function updateClearButton() {
+  byId("clear-records").hidden = !SAVED_RECORD_KEYS.some(key => localStorage.getItem(key) !== null);
+}
+
+async function clearSavedRecords() {
+  if (pending || !window.confirm("Permanently delete all Kiwi Care Log records saved in this browser at this address?")) return;
+  setPending(true);
+  try {
+    const removeRecords = () => {
+      for (const key of SAVED_RECORD_KEYS) localStorage.removeItem(key);
+      timeline = [];
+      byId("note").value = "";
+      clearDraft();
+      clearAnswer();
+      clearSummary();
+      drawTimeline();
+      notice("Saved records cleared.");
+      byId("note").focus();
+    };
+    if (navigator.locks) {
+      await navigator.locks.request(STORAGE_KEY, removeRecords);
+    } else {
+      removeRecords();
+    }
+  } catch {
+    notice("Could not clear the saved records. Try again.", true);
+  } finally {
+    setPending(false);
+  }
 }
 
 function clearAnswer() {
@@ -86,6 +124,7 @@ function setPending(active) {
   pending = active;
   byId("preview").disabled = active;
   byId("ask").disabled = active;
+  byId("clear-records").disabled = active;
 }
 
 function clearSummary() {
@@ -331,6 +370,7 @@ async function copy() {
 
 byId("preview").addEventListener("click", preview);
 byId("ask").addEventListener("click", askTimeline);
+byId("clear-records").addEventListener("click", clearSavedRecords);
 byId("note").addEventListener("input", () => {
   clearDraft();
   clearAnswer();
@@ -351,6 +391,8 @@ window.addEventListener("storage", (event) => {
     clearAnswer();
     clearSummary();
     loadTimeline();
+  } else if (SAVED_RECORD_KEYS.includes(event.key)) {
+    updateClearButton();
   }
 });
 notice();

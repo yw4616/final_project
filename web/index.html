@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f9f7f1">
   <title>Kiwi Care Log</title>
-  <link rel="stylesheet" href="/assets/style.css?v=6">
+  <link rel="stylesheet" href="/assets/style.css?v=7">
   <script type="module">
-    import("/assets/app.mjs?v=6").catch(() => {
+    import("/assets/app.mjs?v=7").catch(() => {
       const status = document.getElementById("message");
       status.textContent = "The recorder could not start. Reload this page and try again.";
       status.dataset.error = "true";
@@ -82,6 +82,7 @@
           </div>
           <p class="empty" id="empty-timeline">Confirmed observations will appear here.</p>
           <ol class="timeline" id="timeline"></ol>
+          <button type="button" class="secondary clear-records" id="clear-records" hidden>Clear saved records</button>
         </section>
 
         <section class="panel summary-panel" aria-labelledby="summary-title">

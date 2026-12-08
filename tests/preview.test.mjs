@@ -21,22 +21,27 @@ class Element {
   focus() {}
 }
 
-test("the recorder starts and Preview and Ask both use the one input and never save on their own", async () => {
+test("fresh releases skip legacy records, keep Preview and Ask read-only, and clear only app data on approval", async () => {
   const html = readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
   const elements = new Map(Array.from(html.matchAll(/ id="([^"]+)"/g), ([, id]) => [id, new Element()]));
   const preview = elements.get("preview");
   assert.match(html, /id="preview" disabled/);
   preview.disabled = true;
-  const storage = new Map();
+  const oldKeys = ["personal", "new", "correction", "unknown"].map(kind => "kiwi-care-log.v1." + kind);
+  const storage = new Map(oldKeys.map(key => [key, JSON.stringify([{ id: "older-record" }])]));
+  storage.set("unrelated-setting", "keep");
+  const originalStorage = [...storage];
+  let approveClear = false;
   let sent;
   let respond;
   globalThis.document = { getElementById: id => elements.get(id) };
-  globalThis.window = { addEventListener() {} };
+  globalThis.window = { addEventListener() {}, confirm: () => approveClear };
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
     value: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
     },
   });
   globalThis.Option = class {};
@@ -47,6 +52,8 @@ test("the recorder starts and Preview and Ask both use the one input and never s
 
   await import("../web/app.mjs");
   assert.equal(preview.disabled, false);
+  assert.equal(elements.get("record-count").textContent, "0 records");
+  assert.equal(elements.get("clear-records").hidden, false);
   const note = "my dog vomiting yesterday one time";
   elements.get("note").value = note;
   const finish = preview.listeners.get("click")();
@@ -67,7 +74,7 @@ test("the recorder starts and Preview and Ask both use the one input and never s
   assert.equal(elements.get("count").value, 1);
   assert.equal(elements.get("day").value, "2026-12-06");
   assert.equal(preview.disabled, false);
-  assert.equal(storage.size, 0);
+  assert.deepEqual([...storage], originalStorage);
 
   const question = "When did Kiwi last vomit?";
   elements.get("note").value = question;
@@ -81,5 +88,16 @@ test("the recorder starts and Preview and Ask both use the one input and never s
   await ending;
   assert.equal(elements.get("answer").hidden, false);
   assert.match(elements.get("answer-text").textContent, /no confirmed observations/);
-  assert.equal(storage.size, 0);
+  assert.deepEqual([...storage], originalStorage);
+
+  const clear = elements.get("clear-records").listeners.get("click");
+  await clear();
+  assert.deepEqual([...storage], originalStorage);
+  storage.set("kiwi-care-log.v2.personal", JSON.stringify([{ id: "newer-record" }]));
+  approveClear = true;
+  await clear();
+  assert.deepEqual([...storage], [["unrelated-setting", "keep"]]);
+  assert.equal(elements.get("record-count").textContent, "0 records");
+  assert.equal(elements.get("clear-records").hidden, true);
+  assert.equal(elements.get("answer").hidden, true);
 });

@@ -16,6 +16,10 @@ Open the app in a fresh browser profile. Run the tasks in order on the same time
 
 To check memory across sessions, close the tab and reopen the same URL in the same browser profile. The five confirmed entries reappear. To run the sequence from scratch, use a fresh browser profile.
 
+## Start with an empty timeline
+
+This release starts with a new timeline. If records from this or an earlier release are stored in the same browser at the same app address, **Clear saved records** appears below the timeline. Confirming that action deletes Kiwi Care Log records at that address, including sample records from older releases.
+
 ## Ask the timeline
 
 Use the same input box for a question and click **Ask timeline**. After trying the three tasks above, ask `When did Kiwi last vomit?`, `How many vomiting episodes were recorded yesterday?`, or `What did I log today?`. The answer links to the records it used and leaves the timeline unchanged. Use **Preview record** for an entry or correction.
