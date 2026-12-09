@@ -16,7 +16,7 @@ For the evaluation, we will prepare 3 categories of simulation records. The firs
 
 
 Token Cost:
-For the token cost, we will test two tasks which are to deal with a new observation and to generate a readable paragraph in English and we will record the input and output token and to calculate the costs. We us the formula (619 * 0.30 + 87 * 2.50) / 1000000 = 0.0004032 to find out the final token cost.
+For the token cost, we will test two tasks which are to deal with a new observation and to generate a readable paragraph in English and we will record the input and output token and to calculate the costs. We us the formula (619 * 0.30 + 87 * 2.50) / 1000000 = 0.0004032 to find out the final token cost. And generate summary cost $0.
 
 Metrics:
 For metrics. We will see how often the user needs to change the dates and times that the agent abstracts. And to see how long that the user needs to wait start from agent generate the paragraph till finish.
