@@ -2,7 +2,7 @@
 
 Kiwi Care Log is a browser-based agent for dog owners. It turns a short owner note into an editable observation, asks for approval before changing the timeline, answers questions about the confirmed timeline, and composes an English handoff for a vet.
 
-**Cloud Run:** Pending deployment. Update this line and `submission.json` with the verified service URL before submission.
+**Cloud Run:** [Open Kiwi Care Log](https://final-project-git-589247151495.us-central1.run.app) (Columbia sign-in required).
 
 ## Try three tasks
 
@@ -74,13 +74,7 @@ This check fails if the application falls back to the parser. The built-in parse
 
 ## Cloud Run with GitHub continuous deployment
 
-Push this repo to GitHub. In Cloud Run, create a service and choose continuous deployment from a Git repository. Connect this repository using Cloud Build, select the main branch, and choose the root Dockerfile. Configure web access so graders can open the service. Set `GOOGLE_CLOUD_PROJECT` in the service environment, and `GOOGLE_CLOUD_LOCATION=global` unless you use another supported model endpoint. Use a Cloud Run service account with permission to call Vertex AI, such as the Vertex AI User role (`roles/aiplatform.user`) on the Vertex project. Cloud Run supplies the service account's credentials.
-
-After the first successful deployment, check the service home page and `/health`. Put the real URL in this README and `submission.json`, then push the change and confirm it triggers another deployment. Re-run the three tasks against the Cloud Run URL in a fresh browser profile.
-
-- [Google Cloud guide for continuous deployment](https://docs.cloud.google.com/run/docs/quickstarts/deploy-continuously)
-- [Google Cloud guide for Cloud Run service identity](https://docs.cloud.google.com/run/docs/configuring/services/service-identity)
-- [Google Cloud Vertex AI model locations](https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/locations)
+Developer Connect deploys the GitHub main branch using Google Cloud Buildpacks. The deployed app uses Vertex AI Gemini.
 
 ## Four-minute class demo
 
