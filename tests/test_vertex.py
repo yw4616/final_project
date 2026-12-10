@@ -80,6 +80,30 @@ class VertexTests(unittest.TestCase):
         self.assertIsNone(draft["observation"]["count"])
         self.assertIsNone(draft["observation"]["detail"])
 
+    def test_plain_count_update_uses_the_timeline_when_vertex_extracts_a_new_note(self):
+        fields = {
+            "action": "add", "symptom": "diarrhea", "target_date_quote": None, "date_quote": "yesterday",
+            "time_quote": None, "count": 1, "absent": False, "detail": None,
+            "swallowed_at_unknown": False,
+        }
+        session = Mock()
+        session.post.return_value.json.return_value = {
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(fields)}]}}],
+        }
+        prior = {**RECORD, "count": 2, "source": "Kiwi had the diarrhea 2 time yesterday."}
+        with patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "care-log-course"}), patch(
+            "carelog.vertex.open_vertex_session", return_value=nullcontext(session)
+        ):
+            response = CLIENT.post("/api/propose", json={
+                **PAYLOAD, "records": [prior], "note": "Kiwi had the diarrhea 1 time yesterday.",
+            })
+        response.raise_for_status()
+        draft = response.json()
+        self.assertEqual((draft["engine"], draft["action"]), ("model", "correct"))
+        self.assertEqual(draft["target_ids"], [prior["id"]])
+        self.assertTrue(draft["can_add_separately"])
+        self.assertEqual(draft["observation"]["count"], 1)
+
     def test_incomplete_vertex_candidate_uses_explicit_fallback(self):
         session = Mock()
         session.post.return_value.json.return_value = {"candidates": [{"finishReason": "MAX_TOKENS"}]}

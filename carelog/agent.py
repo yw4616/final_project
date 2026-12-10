@@ -31,6 +31,7 @@ DATE_CONTRAST = re.compile(rf"\b(?P<new>{DATE_TERM})[,\s]+(?:not|instead of|rath
 CLOCK = re.compile(r"\b(?:[01]?\d|2[0-3]):[0-5]\d(?:\s*[ap]\.?m\.?)?|\b(?:0?[1-9]|1[0-2])\s*[ap]\.?m\.?(?!\w)", re.I)
 DAYPART = re.compile(r"\b(?:morning|afternoon|evening|night|noon|midnight)\b", re.I)
 CORRECTION = re.compile(r"\b(?:actually|correction|correct|fix|amend|change (?:the|my)|i (?:was wrong|meant|misspoke)|not [\w-]+(?:,| but))\b", re.I)
+SEPARATE_EPISODES = re.compile(r"\b(?:another|additional|separate(?:ly)?|again|more)\b", re.I)
 UNKNOWN = re.compile(r"\b(?:don.t know|do not know|unknown|not sure|unsure|unclear)\b", re.I)
 SWALLOWED = re.compile(r"\b(?:swallow\w*|ingest\w*)\b", re.I)
 
@@ -189,12 +190,28 @@ def propose(request: ProposeRequest) -> Proposal:
     else:
         extraction = built_in(request.note, request.today)
 
+    action = extraction.action
+    observation = extraction.observation
     targets = []
-    if extraction.action == "correct":
+    can_add_separately = False
+    if action == "correct":
         targets = [
             record.id for record in request.records
-            if canonical_symptom(record.symptom) == extraction.observation.symptom
+            if canonical_symptom(record.symptom) == observation.symptom
             and (extraction.target_day is None or extraction.target_day == record.day)
         ]
-    return Proposal(action=extraction.action, observation=extraction.observation, target_ids=targets, engine=engine,
-                    input_tokens=extraction.input_tokens, output_tokens=extraction.output_tokens)
+    elif (observation.day and observation.count and not observation.absent
+          and observation.symptom != "observation" and not SEPARATE_EPISODES.search(request.note)):
+        matches = [
+            record for record in request.records
+            if record.day == observation.day and canonical_symptom(record.symptom) == observation.symptom
+            and not record.absent and record.count is not None
+            and (not observation.time or observation.time.casefold() == (record.time or "").casefold())
+        ]
+        if any(record.count != observation.count for record in matches):
+            action = "correct"
+            targets = [record.id for record in matches]
+            can_add_separately = True
+    return Proposal(action=action, observation=observation, target_ids=targets, engine=engine,
+                    input_tokens=extraction.input_tokens, output_tokens=extraction.output_tokens,
+                    can_add_separately=can_add_separately)

@@ -55,6 +55,7 @@ class Proposal(BaseModel):
     engine: Literal["model", "built-in", "built-in fallback"]
     input_tokens: int = 0
     output_tokens: int = 0
+    can_add_separately: bool = False
 
 
 class SummaryRequest(BaseModel):

@@ -195,6 +195,10 @@ function displayDraft() {
       ? "Choose or check the saved record. Details you did not change carry over."
       : "Include the symptom and, if you know it, the original date to find the saved record.";
   }
+  byId("add-separately").hidden = !proposal.can_add_separately;
+  if (proposal.can_add_separately) {
+    explanation = "This symptom already has a different episode count for that date. Check the record to update, or treat this as a new observation.";
+  }
   byId("draft-explanation").textContent = explanation;
   displayDraftFields();
   byId("draft").hidden = false;
@@ -376,6 +380,12 @@ byId("note").addEventListener("input", () => {
   clearAnswer();
 });
 byId("discard").addEventListener("click", clearDraft);
+byId("add-separately").addEventListener("click", () => {
+  if (!proposal?.can_add_separately) return;
+  proposal = { ...proposal, action: "add", target_ids: [], can_add_separately: false };
+  displayDraft();
+  byId("symptom").focus();
+});
 byId("approve").addEventListener("click", confirm);
 byId("target").addEventListener("change", displayDraftFields);
 byId("absent").addEventListener("change", () => { if (byId("absent").checked) byId("count").value = "0"; });

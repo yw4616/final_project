@@ -7,7 +7,7 @@
   <title>Kiwi Care Log</title>
   <link rel="stylesheet" href="/assets/style.css?v=7">
   <script type="module">
-    import("/assets/app.mjs?v=7").catch(() => {
+    import("/assets/app.mjs?v=8").catch(() => {
       const status = document.getElementById("message");
       status.textContent = "The recorder could not start. Reload this page and try again.";
       status.dataset.error = "true";
@@ -69,6 +69,7 @@
           <p id="draft-detail" class="subtle" hidden></p>
           <div class="form-footer">
             <button type="button" class="primary" id="approve">Confirm and save</button>
+            <button type="button" class="quiet" id="add-separately" hidden>Treat as new observation</button>
             <button type="button" class="quiet" id="discard">Discard</button>
           </div>
         </section>

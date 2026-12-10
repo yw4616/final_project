@@ -39,6 +39,37 @@ class CareLogEval(unittest.TestCase):
         self.assertEqual(draft["target_ids"], ["diarrhea"])
         self.assertEqual(draft["observation"]["count"], 2)
 
+    def test_plain_count_restatement_suggests_a_correction(self):
+        original = "Kiwi had the diarrhea 2 time yesterday."
+        first = self.propose(original)
+        self.assertEqual(first["action"], "add")
+        self.assertEqual(first["observation"]["count"], 2)
+        prior = record("old", "diarrhea", YESTERDAY, original, 2)
+        draft = self.propose("Kiwi had the diarrhea 1 time yesterday.", [prior])
+        self.assertEqual(draft["action"], "correct")
+        self.assertEqual(draft["target_ids"], ["old"])
+        self.assertTrue(draft["can_add_separately"])
+        self.assertEqual(draft["observation"]["count"], 1)
+
+    def test_count_restatement_leaves_the_choice_between_matching_records(self):
+        records = [
+            record("early", "diarrhea", YESTERDAY, "Diarrhea twice yesterday morning.", 2),
+            record("late", "diarrhea", YESTERDAY, "Diarrhea three times yesterday evening.", 3),
+        ]
+        draft = self.propose("Kiwi had diarrhea once yesterday.", records)
+        self.assertEqual(draft["action"], "correct")
+        self.assertCountEqual(draft["target_ids"], ["early", "late"])
+        self.assertTrue(draft["can_add_separately"])
+
+    def test_separate_episodes_and_different_times_are_added(self):
+        prior = record("morning", "diarrhea", YESTERDAY, "Diarrhea twice yesterday morning.", 2)
+        prior["time"] = "morning"
+        for note in ("Kiwi had diarrhea once again yesterday.", "Kiwi had diarrhea once yesterday evening."):
+            with self.subTest(note=note):
+                draft = self.propose(note, [prior])
+                self.assertEqual(draft["action"], "add")
+                self.assertFalse(draft["can_add_separately"])
+
     def test_correction_without_date_lists_ambiguous_targets(self):
         records = [
             record("yesterday", "diarrhea", YESTERDAY, "Kiwi had diarrhea once.", 1),
