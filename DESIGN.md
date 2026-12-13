@@ -16,11 +16,12 @@ For the evaluation, we will prepare 3 categories of simulation records. The firs
 
 
 Token Cost:
-For the token cost, we will test two tasks which are to deal with a new observation and to generate a readable paragraph in English and we will record the input and output token and to calculate the costs. We us the formula (619 * 0.30 + 87 * 2.50) / 1000000 = 0.0004032 to find out the final token cost. And generate summary cost $0.
+For the token cost, we will test two tasks which are to deal with a new observation and to generate a readable paragraph in English and we will record the input and output token and to calculate the costs. We us the formula (619 * 0.30 + 87 * 2.50) / 1000000 = 0.0004032 to find out the final token cost.
+
 
 Metrics:
 For metrics. We will see how often the user needs to change the dates and times that the agent abstracts. And to see how long that the user needs to wait start from agent generate the paragraph till finish.
 
 
 Risks:
-For the risk, if we assume there's a pre-existing record that my pet vomited yesterday for one time, but I want to change it to actually it happens today. I want to change the same record date from yesterday to today. The agent needs to find out which record I'm trying to fix, and then to find out what I'm trying to fix. While I'm doing this assignment, I found that the agent will use today's record to find the older record. However, the old record is still in yesterday, so it will show no matching record.
+For the risk, if we assume there's a pre-existing record that my pet vomited yesterday for one time, but I want to change it to actually it happens today. I want to change the same record date from yesterday to today. The agent needs to find out which record I'm trying to fix, and then to find out what I'm trying to fix. While I'm doing this assignment, I found that the agent will use today's record to find the older record. However, the old record is still in yesterday, so it will show no matching record. To solve this, I separate two steps of finding old record and change the date. The system will match the older record and to find out the new date. After user confirm, the system will update the date of that record.
